@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TelePrompter Pro - Editor</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container animate-fade-in">
+        <header style="margin-bottom: 3rem; text-align: center;">
+            <h1>TelePrompter Pro</h1>
+            <p>Escribe tu guion y contrólalo desde tu móvil en tiempo real.</p>
+        </header>
+
+        <div id="server-warning" class="card" style="display: none; border-color: #ef4444; background: rgba(239, 68, 68, 0.05);">
+            <h3 style="color: #ef4444; margin-bottom: 0.5rem;">⚠️ Servidor no iniciado</h3>
+            <p style="font-size: 0.9rem;">Has abierto el archivo directamente. Para que el control remoto funcione, debes ejecutar <strong>start_server.ps1</strong> y abrir <strong>http://localhost:8080</strong>.</p>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 1rem;">Tu Guion</h2>
+            <textarea id="script-editor" placeholder="Pega o escribe tu guion aquí..."></textarea>
+            
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <button id="start-btn" class="btn btn-primary">
+                    🚀 Iniciar Teleprompter
+                </button>
+                <button id="clear-btn" class="btn btn-secondary">
+                    Limpiar Texto
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 1rem;">¿Cómo funciona?</h3>
+            <ul style="color: rgba(255,255,255,0.7); line-height: 1.8; padding-left: 1.5rem;">
+                <li>Escribe tu texto arriba.</li>
+                <li>Haz clic en <strong>Iniciar Teleprompter</strong>.</li>
+                <li>Escanea el código QR que aparecerá con tu teléfono.</li>
+                <li>¡Controla la velocidad, pausa y tamaño desde tu mano!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Check protocol
+        if (window.location.protocol === 'file:') {
+            document.getElementById('server-warning').style.display = 'block';
+        }
+
+        const editor = document.getElementById('script-editor');
+        const startBtn = document.getElementById('start-btn');
+        const clearBtn = document.getElementById('clear-btn');
+
+        // Load saved script
+        const savedScript = localStorage.getItem('tp_script');
+        if (savedScript) {
+            editor.value = savedScript;
+        }
+
+        editor.addEventListener('input', () => {
+            localStorage.setItem('tp_script', editor.value);
+        });
+
+        startBtn.addEventListener('click', () => {
+            if (!editor.value.trim()) {
+                alert('Por favor, escribe algo de texto primero.');
+                return;
+            }
+            window.location.href = 'prompter.html';
+        });
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('¿Estás seguro de que quieres limpiar el texto?')) {
+                editor.value = '';
+                localStorage.removeItem('tp_script');
+            }
+        });
+    </script>
+</body>
+</html>

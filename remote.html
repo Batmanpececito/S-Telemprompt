@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TelePrompter - Control Remoto</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            touch-action: manipulation;
+        }
+
+        .remote-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .control-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .control-row {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+
+        .big-btn {
+            width: 100%;
+            height: 120px;
+            font-size: 1.5rem;
+            border-radius: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .slider-container {
+            width: 100%;
+            padding: 1rem 0;
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: rgba(255,255,255,0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 0.5rem;
+        }
+
+        .value {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        #connection-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: black;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 2rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="connection-overlay">
+        <h1>Conectando...</h1>
+        <p>Estableciendo vínculo con la pantalla principal.</p>
+    </div>
+
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="value" style="font-size: 1.2rem;">TelePrompter <span style="color: var(--accent-color);">Remote</span></span>
+        <button onclick="requestSync()" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">🔄 Sync</button>
+    </div>
+
+    <button id="play-pause-btn" class="btn btn-primary big-btn" onclick="togglePlay()">
+        <span id="play-icon">▶️ PLAY</span>
+    </button>
+
+    <div class="remote-grid">
+        <div class="control-card">
+            <span class="label">Velocidad</span>
+            <span id="speed-val" class="value">2.0</span>
+            <div class="slider-container">
+                <input type="range" id="speed-slider" min="0" max="20" step="0.5" value="2" oninput="changeSpeed(this.value)">
+            </div>
+            <div class="control-row">
+                <button class="btn btn-secondary" onclick="stepSpeed(-0.5)">-</button>
+                <button class="btn btn-secondary" onclick="stepSpeed(0.5)">+</button>
+            </div>
+        </div>
+
+        <div class="control-card">
+            <span class="label">Fuente</span>
+            <span id="font-val" class="value">60</span>
+            <div class="slider-container">
+                <input type="range" id="font-slider" min="20" max="150" step="5" value="60" oninput="changeFont(this.value)">
+            </div>
+            <div class="control-row">
+                <button class="btn btn-secondary" onclick="stepFont(-5)">-</button>
+                <button class="btn btn-secondary" onclick="stepFont(5)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="remote-grid">
+        <button class="btn btn-secondary" style="height: 80px;" onclick="sendCommand('SKIP', -300)">⬆️ Atrás</button>
+        <button class="btn btn-secondary" style="height: 80px;" onclick="sendCommand('SKIP', 300)">⬇️ Adelante</button>
+    </div>
+
+    <div class="remote-grid">
+        <button class="btn btn-secondary" onclick="sendCommand('TOGGLE_MIRROR')">↔️ Espejo</button>
+        <button class="btn btn-secondary" onclick="sendCommand('TOGGLE_INVERT')">🌓 Invertir</button>
+    </div>
+
+    <button class="btn btn-secondary" style="width: 100%; margin-top: 1rem; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2);" onclick="sendCommand('RESET')">🔄 Reiniciar Todo</button>
+
+    <script src="js/peer-manager.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionId = urlParams.get('session');
+        const overlay = document.getElementById('connection-overlay');
+        
+        let localState = {
+            isPlaying: false,
+            speed: 2,
+            fontSize: 60
+        };
+
+        if (!sessionId) {
+            overlay.innerHTML = "<h1>Error</h1><p>No se encontró ID de sesión. Por favor escanea el código QR de nuevo.</p>";
+        } else {
+            // Initialize Peer
+            window.PeerManager.init().then(() => {
+                return window.PeerManager.connect(sessionId);
+            }).then(() => {
+                overlay.style.display = 'none';
+                requestSync();
+            }).catch(err => {
+                overlay.innerHTML = "<h1>Fallo de Conexión</h1><p>No se pudo conectar con la pantalla. Revisa tu internet.</p>";
+            });
+        }
+
+        window.PeerManager.onMessage((data) => {
+            if (data.type === 'SYNC_STATE') {
+                updateLocalUI(data.state);
+            }
+        });
+
+        function sendCommand(type, value = null) {
+            window.PeerManager.send({ type, value });
+        }
+
+        function togglePlay() {
+            localState.isPlaying = !localState.isPlaying;
+            sendCommand('PLAY_PAUSE', localState.isPlaying);
+            updatePlayButton();
+        }
+
+        function changeSpeed(val) {
+            localState.speed = parseFloat(val);
+            document.getElementById('speed-val').innerText = localState.speed.toFixed(1);
+            sendCommand('SET_SPEED', localState.speed);
+        }
+
+        function stepSpeed(delta) {
+            const newVal = Math.max(0, Math.min(20, localState.speed + delta));
+            document.getElementById('speed-slider').value = newVal;
+            changeSpeed(newVal);
+        }
+
+        function changeFont(val) {
+            localState.fontSize = parseInt(val);
+            document.getElementById('font-val').innerText = localState.fontSize;
+            sendCommand('SET_FONT', localState.fontSize);
+        }
+
+        function stepFont(delta) {
+            const newVal = Math.max(20, Math.min(150, localState.fontSize + delta));
+            document.getElementById('font-slider').value = newVal;
+            changeFont(newVal);
+        }
+
+        function requestSync() {
+            sendCommand('REQUEST_SYNC');
+        }
+
+        function updateLocalUI(state) {
+            localState = state;
+            document.getElementById('speed-val').innerText = state.speed.toFixed(1);
+            document.getElementById('speed-slider').value = state.speed;
+            document.getElementById('font-val').innerText = state.fontSize;
+            document.getElementById('font-slider').value = state.fontSize;
+            updatePlayButton();
+        }
+
+        function updatePlayButton() {
+            const btn = document.getElementById('play-pause-btn');
+            const icon = document.getElementById('play-icon');
+            if (localState.isPlaying) {
+                btn.style.background = "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)";
+                icon.innerText = "⏸️ PAUSE";
+            } else {
+                btn.style.background = "var(--accent-gradient)";
+                icon.innerText = "▶️ PLAY";
+            }
+        }
+    </script>
+</body>
+</html>
