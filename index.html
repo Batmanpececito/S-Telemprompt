@@ -3,28 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TelePrompter Pro - Editor</title>
+    <title>TelePrompter Pro | Estudio de Grabación Profesional</title>
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-    <div class="container animate-fade-in">
-        <header style="margin-bottom: 3rem; text-align: center;">
-            <h1>TelePrompter Pro</h1>
-            <p>Escribe tu guion y contrólalo desde tu móvil en tiempo real.</p>
+    <div class="container animate-up">
+        <header style="margin-top: 4rem; margin-bottom: 5rem; text-align: center;">
+            <div class="badge" style="display: inline-block; margin-bottom: 1rem; color: var(--accent-primary);">
+                PREMIUM P2P EDITION
+            </div>
+            <h1>TelePrompter <span style="font-weight: 300;">Pro</span></h1>
+            <p style="font-size: 1.2rem; max-width: 600px; margin: 0 auto;">Eleva la calidad de tus producciones con control remoto en tiempo real y flujo de lectura optimizado.</p>
         </header>
 
-        <div id="server-warning" class="card" style="display: none; border-color: #ef4444; background: rgba(239, 68, 68, 0.05);">
-            <h3 style="color: #ef4444; margin-bottom: 0.5rem;">⚠️ Servidor no iniciado</h3>
-            <p style="font-size: 0.9rem;">Has abierto el archivo directamente. Para que el control remoto funcione, debes ejecutar <strong>start_server.ps1</strong> y abrir <strong>http://localhost:8080</strong>.</p>
+        <div id="server-warning" class="glass-card" style="display: none; border-color: #ef4444; background: rgba(239, 68, 68, 0.05); margin-bottom: 2rem;">
+            <h3 style="color: #ef4444; margin-bottom: 0.5rem;">⚠️ Servidor Local no Detectado</h3>
+            <p style="font-size: 0.9rem;">Para habilitar el control remoto por red móvil, por favor inicia <strong>start_server.ps1</strong> y utiliza la dirección <strong>http://localhost:8080</strong>.</p>
         </div>
 
-        <div class="card">
-            <h2 style="margin-bottom: 1rem;">Tu Guion</h2>
-            <textarea id="script-editor" placeholder="Pega o escribe tu guion aquí..."></textarea>
+        <div class="glass-card">
+            <h2 style="margin-bottom: 2rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span style="font-size: 1.5rem;">📝</span> Editor de Guion
+            </h2>
+            <div class="input-group">
+                <textarea id="script-editor" placeholder="Escribe o pega tu guion aquí..."></textarea>
+            </div>
             
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
                 <button id="start-btn" class="btn btn-primary">
-                    🚀 Iniciar Teleprompter
+                    🚀 Iniciar Producción
                 </button>
                 <button id="clear-btn" class="btn btn-secondary">
                     Limpiar Texto
@@ -32,14 +39,19 @@
             </div>
         </div>
 
-        <div class="card">
-            <h3 style="margin-bottom: 1rem;">¿Cómo funciona?</h3>
-            <ul style="color: rgba(255,255,255,0.7); line-height: 1.8; padding-left: 1.5rem;">
-                <li>Escribe tu texto arriba.</li>
-                <li>Haz clic en <strong>Iniciar Teleprompter</strong>.</li>
-                <li>Escanea el código QR que aparecerá con tu teléfono.</li>
-                <li>¡Controla la velocidad, pausa y tamaño desde tu mano!</li>
-            </ul>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; margin-top: 2rem;">
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--accent-primary);">1. Conexión P2P</h3>
+                <p style="font-size: 0.9rem;">Vínculo directo y cifrado entre dispositivos sin necesidad de internet externo.</p>
+            </div>
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--accent-primary);">2. Control Móvil</h3>
+                <p style="font-size: 0.9rem;">Gestiona velocidad, fuente y pausa desde la palma de tu mano.</p>
+            </div>
+            <div class="glass-card" style="padding: 1.5rem;">
+                <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--accent-primary);">3. Modo Espejo</h3>
+                <p style="font-size: 0.9rem;">Compatible con todo tipo de hardware reflectante y divisores de haz.</p>
+            </div>
         </div>
     </div>
 
@@ -65,14 +77,14 @@
 
         startBtn.addEventListener('click', () => {
             if (!editor.value.trim()) {
-                alert('Por favor, escribe algo de texto primero.');
+                alert('Por favor, ingresa el texto de tu guion para continuar.');
                 return;
             }
             window.location.href = 'prompter.html';
         });
 
         clearBtn.addEventListener('click', () => {
-            if (confirm('¿Estás seguro de que quieres limpiar el texto?')) {
+            if (confirm('¿Deseas eliminar todo el contenido del editor?')) {
                 editor.value = '';
                 localStorage.removeItem('tp_script');
             }

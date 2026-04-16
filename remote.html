@@ -3,155 +3,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TelePrompter - Control Remoto</title>
+    <title>Control Remoto | TelePrompter Pro</title>
     <link rel="stylesheet" href="css/styles.css">
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
-    <style>
-        body {
-            background-color: #0a0a0a;
-            padding: 1rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            touch-action: manipulation;
-        }
-
-        .remote-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-
-        .control-card {
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
-            border-radius: 1.5rem;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-
-        .control-row {
-            display: flex;
-            width: 100%;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 0.5rem;
-        }
-
-        .big-btn {
-            width: 100%;
-            height: 120px;
-            font-size: 1.5rem;
-            border-radius: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .slider-container {
-            width: 100%;
-            padding: 1rem 0;
-        }
-
-        input[type=range] {
-            width: 100%;
-            height: 10px;
-            border-radius: 5px;
-            background: rgba(255,255,255,0.1);
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 25px;
-            height: 25px;
-            border-radius: 50%;
-            background: var(--accent-color);
-            cursor: pointer;
-        }
-
-        .label {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: rgba(255,255,255,0.5);
-            margin-bottom: 0.5rem;
-        }
-
-        .value {
-            font-size: 1.5rem;
-            font-weight: 800;
-        }
-
-        #connection-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: black;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 2000;
-            padding: 2rem;
-            text-align: center;
-        }
-    </style>
 </head>
-<body>
-    <div id="connection-overlay">
-        <h1>Conectando...</h1>
-        <p>Estableciendo vínculo con la pantalla principal.</p>
+<body style="background: var(--bg-dark);">
+    <div id="connection-overlay" style="position: fixed; inset: 0; background: #000; z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; text-align: center;">
+        <div class="badge" style="margin-bottom: 2rem;">VÍNCULO P2P</div>
+        <h1 id="status-text">Conectando...</h1>
+        <p id="status-subtext">Estableciendo canal privado con la pantalla principal.</p>
     </div>
 
-    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
-        <span class="value" style="font-size: 1.2rem;">TelePrompter <span style="color: var(--accent-color);">Remote</span></span>
-        <button onclick="requestSync()" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">🔄 Sync</button>
-    </div>
+    <div class="remote-layout">
+        <div class="remote-header">
+            <span style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem;">
+                <span style="color: var(--accent-primary);">Tele</span>Prompter
+            </span>
+            <button onclick="requestSync()" class="badge" style="cursor: pointer; border: 1px solid var(--accent-primary); color: var(--accent-primary);">
+                SYNC
+            </button>
+        </div>
 
-    <button id="play-pause-btn" class="btn btn-primary big-btn" onclick="togglePlay()">
-        <span id="play-icon">▶️ PLAY</span>
-    </button>
+        <button id="play-pause-btn" class="btn btn-primary" style="height: 120px; width: 100%; font-size: 1.5rem; border-radius: 2rem; margin-top: 1rem;" onclick="togglePlay()">
+            <span id="play-icon">▶️ PLAY</span>
+        </button>
 
-    <div class="remote-grid">
-        <div class="control-card">
-            <span class="label">Velocidad</span>
-            <span id="speed-val" class="value">2.0</span>
-            <div class="slider-container">
-                <input type="range" id="speed-slider" min="0" max="20" step="0.5" value="2" oninput="changeSpeed(this.value)">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+                <span class="control-label">Velocidad</span>
+                <div class="speed-value" id="speed-val">2.0</div>
+                <input type="range" id="speed-slider" min="0" max="20" step="0.5" value="2" oninput="changeSpeed(this.value)" style="width: 100%; margin: 1rem 0;">
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" style="flex: 1;" onclick="stepSpeed(-0.5)">-</button>
+                    <button class="btn btn-secondary" style="flex: 1;" onclick="stepSpeed(0.5)">+</button>
+                </div>
             </div>
-            <div class="control-row">
-                <button class="btn btn-secondary" onclick="stepSpeed(-0.5)">-</button>
-                <button class="btn btn-secondary" onclick="stepSpeed(0.5)">+</button>
+
+            <div class="glass-card" style="padding: 1.5rem; text-align: center;">
+                <span class="control-label">Fuente</span>
+                <div class="speed-value" id="font-val" style="font-size: 2.5rem;">60</div>
+                <input type="range" id="font-slider" min="20" max="150" step="5" value="60" oninput="changeFont(this.value)" style="width: 100%; margin: 1rem 0;">
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" style="flex: 1;" onclick="stepFont(-10)">-</button>
+                    <button class="btn btn-secondary" style="flex: 1;" onclick="stepFont(10)">+</button>
+                </div>
             </div>
         </div>
 
-        <div class="control-card">
-            <span class="label">Fuente</span>
-            <span id="font-val" class="value">60</span>
-            <div class="slider-container">
-                <input type="range" id="font-slider" min="20" max="150" step="5" value="60" oninput="changeFont(this.value)">
-            </div>
-            <div class="control-row">
-                <button class="btn btn-secondary" onclick="stepFont(-5)">-</button>
-                <button class="btn btn-secondary" onclick="stepFont(5)">+</button>
-            </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <button class="btn btn-secondary" style="height: 80px; font-size: 1.2rem;" onclick="sendCommand('SKIP', -500)">⏪ Atrás</button>
+            <button class="btn btn-secondary" style="height: 80px; font-size: 1.2rem;" onclick="sendCommand('SKIP', 500)">⏩ Adelante</button>
         </div>
-    </div>
 
-    <div class="remote-grid">
-        <button class="btn btn-secondary" style="height: 80px;" onclick="sendCommand('SKIP', -300)">⬆️ Atrás</button>
-        <button class="btn btn-secondary" style="height: 80px;" onclick="sendCommand('SKIP', 300)">⬇️ Adelante</button>
-    </div>
+        <div style="display: flex; gap: 1rem;">
+            <button class="btn btn-secondary" style="flex: 1;" onclick="sendCommand('TOGGLE_MIRROR')">↔️ Espejo</button>
+            <button class="btn btn-secondary" style="flex: 1;" onclick="sendCommand('TOGGLE_INVERT')">🌓 Invertir</button>
+        </div>
 
-    <div class="remote-grid">
-        <button class="btn btn-secondary" onclick="sendCommand('TOGGLE_MIRROR')">↔️ Espejo</button>
-        <button class="btn btn-secondary" onclick="sendCommand('TOGGLE_INVERT')">🌓 Invertir</button>
+        <button class="btn btn-secondary" style="width: 100%; color: #ef4444; border-color: rgba(239, 68, 68, 0.2);" onclick="if(confirm('¿Reiniciar posición?')) sendCommand('RESET')">
+            🔄 Reiniciar Teleprompter
+        </button>
     </div>
-
-    <button class="btn btn-secondary" style="width: 100%; margin-top: 1rem; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2);" onclick="sendCommand('RESET')">🔄 Reiniciar Todo</button>
 
     <script src="js/peer-manager.js"></script>
     <script>
@@ -159,35 +71,27 @@
         const sessionId = urlParams.get('session');
         const overlay = document.getElementById('connection-overlay');
         
-        let localState = {
-            isPlaying: false,
-            speed: 2,
-            fontSize: 60
-        };
+        let localState = { isPlaying: false, speed: 2, fontSize: 60 };
 
         if (!sessionId) {
-            overlay.innerHTML = "<h1>Error</h1><p>No se encontró ID de sesión. Por favor escanea el código QR de nuevo.</p>";
+            overlay.innerHTML = "<h1 style='color: #ef4444;'>Error de Sesión</h1><p>ID no encontrado. Por favor escanea el código QR de nuevo.</p>";
         } else {
-            // Initialize Peer
             window.PeerManager.init().then(() => {
                 return window.PeerManager.connect(sessionId);
             }).then(() => {
                 overlay.style.display = 'none';
                 requestSync();
             }).catch(err => {
-                overlay.innerHTML = "<h1>Fallo de Conexión</h1><p>No se pudo conectar con la pantalla. Revisa tu internet.</p>";
+                document.getElementById('status-text').innerText = "Fallo de Conexión";
+                document.getElementById('status-subtext').innerText = "Asegúrate de que la pantalla principal esté abierta y visible.";
             });
         }
 
         window.PeerManager.onMessage((data) => {
-            if (data.type === 'SYNC_STATE') {
-                updateLocalUI(data.state);
-            }
+            if (data.type === 'SYNC_STATE') updateLocalUI(data.state);
         });
 
-        function sendCommand(type, value = null) {
-            window.PeerManager.send({ type, value });
-        }
+        function sendCommand(type, value = null) { window.PeerManager.send({ type, value }); }
 
         function togglePlay() {
             localState.isPlaying = !localState.isPlaying;
@@ -219,9 +123,7 @@
             changeFont(newVal);
         }
 
-        function requestSync() {
-            sendCommand('REQUEST_SYNC');
-        }
+        function requestSync() { sendCommand('REQUEST_SYNC'); }
 
         function updateLocalUI(state) {
             localState = state;

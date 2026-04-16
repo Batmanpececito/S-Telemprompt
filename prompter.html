@@ -3,22 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TelePrompter - Pantalla Principal</title>
+    <title>TelePrompter | Pantalla de Lectura</title>
     <link rel="stylesheet" href="css/styles.css">
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <style>
         body {
-            overflow: hidden; /* Prevent manual browser scroll */
-            background-color: black;
-            color: white;
+            overflow: hidden;
+            background-color: #000;
         }
         
         #prompter-text {
             font-size: 60px;
-            font-weight: 600;
-            padding: 0 10%;
-            transition: font-size 0.2s;
+            padding: 0 12%;
+            transition: font-size 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .qr-overlay {
@@ -26,103 +24,113 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: white;
-            padding: 2rem;
-            border-radius: 1rem;
+            background: #fff;
+            padding: 2.5rem;
+            border-radius: 2rem;
             text-align: center;
-            color: black;
-            z-index: 1000;
-            box-shadow: 0 0 100px rgba(0,0,0,0.8);
+            color: #000;
+            z-index: 2000;
+            box-shadow: 0 0 120px rgba(0,0,0,0.9), 0 0 0 1000px rgba(0,0,0,0.7);
         }
 
         .qr-overlay h2 {
-            margin-bottom: 1rem;
-            color: black;
-            -webkit-text-fill-color: black;
-            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #000;
+            -webkit-text-fill-color: #000;
+            font-size: 1.8rem;
         }
 
         #qr-code {
-            margin: 1rem auto;
+            margin: 1.5rem auto;
+            border: 8px solid #fff;
+            display: inline-block;
         }
 
         .status-dot {
-            width: 10px;
-            height: 10px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             display: inline-block;
-            margin-right: 5px;
+            margin-right: 8px;
             background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
         }
-        .status-dot.connected { background: #10b981; }
+        .status-dot.connected { 
+            background: #10b981; 
+            box-shadow: 0 0 10px #10b981;
+        }
 
-        .guide-line {
+        .reading-guide {
             position: fixed;
-            top: 40%;
+            top: 45%;
             left: 0;
             width: 100%;
             height: 2px;
-            background: rgba(59, 130, 246, 0.5);
+            background: linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, 0.4) 50%, transparent 100%);
             pointer-events: none;
             z-index: 10;
         }
-    </Style>
+    </style>
 </head>
 <body>
-    <div id="status-bar" class="code-badge">
+    <div id="status-bar" class="badge" style="position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px);">
         <span id="conn-status" class="status-dot"></span>
-        ID de Sesión: <span id="peer-id-display">...</span>
+        ID: <span id="peer-id-display" style="font-family: monospace; font-weight: 800;">...</span>
     </div>
 
     <div id="qr-container" class="qr-overlay">
-        <h2>Conectar Control Remoto</h2>
-        <p>Escanea este código con tu celular para controlar el teleprompter.</p>
+        <h2>Vincular Dispositivo</h2>
+        <p style="color: #666; font-size: 0.9rem;">Escanea para controlar el teleprompter de forma remota.</p>
         <div id="qr-code"></div>
-        <button onclick="hideQR()" class="btn btn-primary" style="margin-top: 1rem;">Cerrar y Empezar</button>
+        <button onclick="hideQR()" class="btn btn-primary" style="margin-top: 1rem; width: 100%;">
+            Cerrar y Empezar
+        </button>
     </div>
 
-    <div class="guide-line"></div>
+    <div class="reading-guide"></div>
 
-    <div id="prompter-viewport" class="prompter-container">
+    <div id="prompter-viewport" class="prompter-viewport">
         <div id="prompter-text" class="prompter-text"></div>
     </div>
 
-    <div class="controls-overlay">
-        <button class="control-btn" title="Configuración" onclick="showQR()">⚙️</button>
-        <button id="play-btn-pc" class="btn btn-primary" onclick="togglePlay()">▶️</button>
+    <div class="controls-panel">
+        <button class="btn btn-secondary" style="padding: 0.75rem; border-radius: 1rem;" title="Configuración" onclick="showQR()">⚙️</button>
         
-        <div style="display: flex; flex-direction: column; gap: 5px; min-width: 150px;">
-            <div style="display: flex; justify-content: space-between; font-size: 10px; color: #888;">
-                <span>VELOCIDAD</span>
-                <span id="speed-val-pc">2.0</span>
+        <button id="play-btn-pc" class="btn btn-primary" onclick="togglePlay()" style="min-width: 100px;">▶️ PLAY</button>
+        
+        <div class="control-item">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="control-label">Velocidad</span>
+                <span id="speed-val-pc" style="font-size: 0.8rem; font-weight: 800; color: var(--accent-primary);">2.0</span>
             </div>
-            <input type="range" id="speed-slider-pc" min="0" max="20" step="0.5" value="2" oninput="changeSpeed(this.value)">
+            <input type="range" id="speed-slider-pc" min="0" max="20" step="0.5" value="2" oninput="changeSpeed(this.value)" style="width: 100%;">
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 5px; min-width: 150px;">
-            <div style="display: flex; justify-content: space-between; font-size: 10px; color: #888;">
-                <span>FUENTE</span>
-                <span id="font-val-pc">60</span>
+        <div class="control-item">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <span class="control-label">Fuente</span>
+                <span id="font-val-pc" style="font-size: 0.8rem; font-weight: 800; color: var(--accent-primary);">60</span>
             </div>
-            <input type="range" id="font-slider-pc" min="20" max="150" step="5" value="60" oninput="changeFont(this.value)">
+            <input type="range" id="font-slider-pc" min="20" max="150" step="5" value="60" oninput="changeFont(this.value)" style="width: 100%;">
         </div>
 
-        <button class="control-btn" title="Espejo" onclick="toggleMirror()">↔️</button>
-        <button class="control-btn" title="Invertir Colores" onclick="toggleInvert()">🌓</button>
-        <button class="control-btn" title="Reset" onclick="resetScroll()">🔄</button>
+        <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary" style="padding: 0.75rem; border-radius: 1rem;" title="Espejo (Mirror)" onclick="toggleMirror()">↔️</button>
+            <button class="btn btn-secondary" style="padding: 0.75rem; border-radius: 1rem;" title="Invertir" onclick="toggleInvert()">🌓</button>
+            <button class="btn btn-secondary" style="padding: 0.75rem; border-radius: 1rem;" title="Reiniciar" onclick="resetScroll()">🔄</button>
+        </div>
     </div>
 
     <script src="js/config.js"></script>
     <script src="js/peer-manager.js"></script>
     <script>
         const prompterText = document.getElementById('prompter-text');
-        const prompterViewport = document.getElementById('prompter-viewport');
         const peerIdDisplay = document.getElementById('peer-id-display');
         const connStatus = document.getElementById('conn-status');
 
         // State
         let scrollPos = 0;
-        let speed = 2; // 0 to 10
+        let speed = 2;
         let isPlaying = false;
         let fontSize = 60;
         let isMirrored = false;
@@ -130,7 +138,7 @@
         let lastTime = 0;
 
         // Load Script
-        const script = localStorage.getItem('tp_script') || "No hay texto. Regresa al editor.";
+        const script = localStorage.getItem('tp_script') || "Sin contenido. Vuelve al editor para ingresar tu guion.";
         prompterText.innerText = script;
 
         // PeerJS Setup
@@ -150,7 +158,6 @@
         });
 
         function handleRemoteCommand(command) {
-            console.log("Command received:", command);
             switch(command.type) {
                 case 'PLAY_PAUSE': togglePlay(command.value); break;
                 case 'SET_SPEED': speed = command.value; updateControlsUI(); break;
@@ -166,18 +173,10 @@
         function syncState() {
             window.PeerManager.send({
                 type: 'SYNC_STATE',
-                state: {
-                    isPlaying,
-                    speed,
-                    fontSize,
-                    isMirrored,
-                    isInverted,
-                    scrollPos
-                }
+                state: { isPlaying, speed, fontSize, isMirrored, isInverted, scrollPos }
             });
         }
 
-        // Animation Loop
         function animate(time) {
             if (isPlaying) {
                 const delta = time - lastTime;
@@ -191,24 +190,21 @@
         }
         requestAnimationFrame(animate);
 
-        // Control Functions
         function togglePlay(val) {
             isPlaying = (val !== undefined) ? val : !isPlaying;
-            document.getElementById('play-btn-pc').innerText = isPlaying ? "⏸️" : "▶️";
+            document.getElementById('play-btn-pc').innerText = isPlaying ? "⏸️ PAUSE" : "▶️ PLAY";
             syncState();
         }
 
         function changeSpeed(val) {
             speed = parseFloat(val);
-            document.getElementById('speed-slider-pc').value = speed;
-            document.getElementById('speed-val-pc').innerText = speed.toFixed(1);
+            updateControlsUI();
             syncState();
         }
 
         function changeFont(val) {
             fontSize = parseInt(val);
-            document.getElementById('font-slider-pc').value = fontSize;
-            document.getElementById('font-val-pc').innerText = fontSize;
+            updateControlsUI();
             updateUI();
             syncState();
         }
@@ -218,7 +214,7 @@
             document.getElementById('speed-val-pc').innerText = speed.toFixed(1);
             document.getElementById('font-slider-pc').value = fontSize;
             document.getElementById('font-val-pc').innerText = fontSize;
-            document.getElementById('play-btn-pc').innerText = isPlaying ? "⏸️" : "▶️";
+            document.getElementById('play-btn-pc').innerText = isPlaying ? "⏸️ PAUSE" : "▶️ PLAY";
         }
 
         function toggleMirror() {
@@ -244,47 +240,29 @@
         }
 
         function generateQR(id) {
-            // Intelligent IP detection
             let origin = window.location.origin;
-            
-            // If we are on localhost, try to use the REAL IP provided by the server for mobile connectivity
             if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-                if (window.LOCAL_IP) {
-                    origin = `http://${window.LOCAL_IP}:${window.location.port || '8080'}`;
-                }
+                if (window.LOCAL_IP) origin = `http://${window.LOCAL_IP}:${window.location.port || '8080'}`;
             }
-
-            // If opened via file://, give a warning and fallback
             if (window.location.protocol === "file:") {
                 origin = `http://localhost:8080`;
                 if (window.LOCAL_IP) origin = `http://${window.LOCAL_IP}:8080`;
-                alert("Nota: Has abierto el archivo directamente. Para que el QR funcione, inicia el servidor 'INICIAR_TELEPROMPTER.bat' y abre http://localhost:8080 en tu navegador.");
             }
 
             const qrUrl = `${origin}${window.location.pathname.replace('prompter.html', 'remote.html')}?session=${id}`;
             const qr = qrcode(0, 'M');
             qr.addData(qrUrl);
             qr.make();
-            document.getElementById('qr-code').innerHTML = qr.createImgTag(5);
-            console.log("Remote URL:", qrUrl);
+            document.getElementById('qr-code').innerHTML = qr.createImgTag(6);
         }
 
-        function hideQR() {
-            document.getElementById('qr-container').style.display = 'none';
-        }
+        function hideQR() { document.getElementById('qr-container').style.display = 'none'; }
+        function showQR() { document.getElementById('qr-container').style.display = 'block'; }
 
-        function showQR() {
-            document.getElementById('qr-container').style.display = 'block';
-        }
-
-        // Keyboard Shortcuts
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') {
-                e.preventDefault();
-                togglePlay();
-            }
-            if (e.code === 'ArrowUp') speed = Math.min(10, speed + 0.5);
-            if (e.code === 'ArrowDown') speed = Math.max(0, speed - 0.5);
+            if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+            if (e.code === 'ArrowUp') changeSpeed(Math.min(20, speed + 0.5));
+            if (e.code === 'ArrowDown') changeSpeed(Math.max(0, speed - 0.5));
         });
     </script>
 </body>
